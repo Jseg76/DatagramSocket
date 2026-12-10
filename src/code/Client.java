@@ -1,21 +1,39 @@
 package code;
 //10.218.144.16
 
+import javax.swing.*;
+import java.awt.*;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 
-public class Client {
-    InetAddress addr = InetAddress.getByName("10.218.144.16");
-    int port;
+public class Client extends JFrame {
+    InetAddress addr;
+    int port, frameWidth, frameHeight;
     DatagramSocket socket = new DatagramSocket();
-    public Client(int port) throws Exception {
-        this.port = port;
-        Player player = new Player(100, 200, 50, 50);
+    Gpanel panel;
 
-        send(player);
-        Player p = receive();
-        System.out.print(p.x);
+    public Client(int port, InetAddress addr) throws Exception {
+        this.port = port; this.addr = addr;
+
+        panel = new Gpanel();
+        getContentPane().add(panel);
+
+        frameWidth = 800; frameHeight = 600;
+        setSize(frameWidth, frameHeight);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+
+        Player player = new Player(100, 200, 50, 50);
+        while (true) {
+            try {
+                send(player);
+                Player p = receive();
+            }
+            catch (Exception e) {}
+
+        }
     }
     public void send(Player p) throws Exception {
         byte[] data = p.getBytes();
@@ -23,13 +41,19 @@ public class Client {
         socket.send(packet);
     }
     public Player receive() throws Exception {
-        byte[] b = new byte[1024];
+        byte[] b = new byte[4096];
         DatagramPacket rp = new DatagramPacket(b, b.length);
         socket.receive(rp);
         return Player.toPlayer(rp.getData());
     }
+    public static class Gpanel extends JPanel {
+        @Override
+        public void paintComponent(Graphics g) {
+            super.paintComponent(g);
+        }
+    }
 
     static void main() throws Exception {
-        Client client = new Client(8888);
+        Client client = new Client(8888, InetAddress.getByName("10.218.144.16"));
     }
 }
