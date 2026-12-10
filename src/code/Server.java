@@ -1,18 +1,17 @@
 package code;
 
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.SocketAddress;
-import java.net.SocketException;
+import java.net.*;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Server {
     int port;
     String host;
     DatagramSocket socket;
-//    ArrayList<Player> players = new ArrayList<>();
-    ArrayList<SocketAddress> clients = new ArrayList<>();
+    Map<String, InetAddress> addrs = new ConcurrentHashMap<>();
+    Map<String, Integer> ports = new ConcurrentHashMap<>();
 
     public Server(int port, String host) throws SocketException {
         this.port = port;
@@ -20,23 +19,22 @@ public class Server {
         socket = new DatagramSocket(port);
     }
     public void run() throws Exception {
-        byte[] b = new byte[1024];
+        byte[] b = new byte[4096];
         while (true) {
             DatagramPacket packet = new DatagramPacket(b, b.length);
             socket.receive(packet);
-            SocketAddress sender = packet.getSocketAddress();
-            clients.add(sender);
+            String key = packet.getAddress().getHostAddress()+":"+packet.getPort();
+            addrs.put(key, packet.getAddress());
+            ports.put(key, packet.getPort());
             Player player = Player.toPlayer(packet.getData());
-            System.out.println(player.x);
-
-            send(sender, player);
+            send(key, player);
         }
     }
-    public void send(SocketAddress senderAddr, Player p) throws Exception {
-        for (SocketAddress addr : clients) {
-            if (!addr.equals(senderAddr)) {
+    public void send(String senderKey, Player p) throws Exception {
+        for (String key : addrs.keySet()) {
+            if (!key.equals(senderKey)) {
                 byte[] data = p.getBytes();
-                DatagramPacket packet = new DatagramPacket(data, data.length, port);
+                DatagramPacket packet = new DatagramPacket(data, data.length, addrs.get(key), ports.get(key));
                 socket.send(packet);
             }
         }
