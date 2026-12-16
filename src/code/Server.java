@@ -1,8 +1,9 @@
+//192.168.68.61
+//10.218.144.16
+
 package code;
 
-import java.io.IOException;
 import java.net.*;
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,7 +18,9 @@ public class Server {
         this.port = port;
         this.host = host;
         socket = new DatagramSocket(port);
+        System.out.print("running on: "+host);
     }
+
     public void run() throws Exception {
         byte[] b = new byte[4096];
         while (true) {
@@ -30,6 +33,7 @@ public class Server {
             send(key, player);
         }
     }
+
     public void send(String senderKey, Player p) throws Exception {
         for (String key : addrs.keySet()) {
             if (!key.equals(senderKey)) {
@@ -41,7 +45,7 @@ public class Server {
     }
 
     static void main() throws Exception {
-        Server server = new Server(8888, "10.218.144.16");
+        Server server = new Server(8888, "192.168.68.61");
         server.run();
     }
 }
