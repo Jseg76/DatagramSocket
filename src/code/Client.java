@@ -34,30 +34,27 @@ public class Client extends JFrame implements KeyListener {
         setLocationRelativeTo(null);
         setVisible(true);
 
-        player = new Player(200, 400, 50, 50, Color.BLUE);
+        this.player = new Player(200, 400, 50, 50, Color.BLUE);
 
-        new Thread(()->{
-            while (true) {
-                try {
-                    send(player);
-                    p = receive();
-                } catch (Exception e) {
-                }
-            }
-        }).start();
-
+        double delta = 0;
+        double drawTime = 1000000000/FPS;
+        long currentTime;
+        long lastTime = System.nanoTime();
         while (true) {
-            double drawTime = 1000000000/FPS;
-            double delta = 0;
-            long lastTime = System.nanoTime();
-            long currentTime;
+
+            try {
+                send(this.player);
+                this.p = receive();
+            } catch (Exception e) {}
 
             currentTime = System.nanoTime();
             delta += (currentTime - lastTime) / drawTime;
             lastTime = currentTime;
             if (delta >= 1) {
-                player.move(keys);
-                panel.repaint();
+                System.out.println(this.player.x);
+                this.player.move(keys);
+
+                this.panel.repaint();
                 delta--;
             }
         }
@@ -106,7 +103,6 @@ public class Client extends JFrame implements KeyListener {
             player = client.getPlayer();
             g.setColor(player.color);
             g.fillRect((int)(player.x+.5), (int)(player.y+.5), player.width, player.height);
-
             p = client.getP();
             if (p != null) {
                 g.setColor(p.color);
@@ -116,6 +112,6 @@ public class Client extends JFrame implements KeyListener {
     }
 
     static void main() throws Exception {
-        Client client = new Client(8888, InetAddress.getByName("192.168.68.61"));
+        Client client = new Client(8888, InetAddress.getByName("10.218.144.16"));
     }
 }
