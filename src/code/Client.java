@@ -5,7 +5,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -17,14 +16,14 @@ public class Client extends JFrame implements KeyListener {
     int port, frameWidth, frameHeight;
     int FPS = 60;
     DatagramSocket socket = new DatagramSocket();
-    Gpanel panel;
+    GPanel panel;
     Player player, p;
     ArrayList<Character> keys = new ArrayList<>();
 
     public Client(int port, InetAddress addr) throws Exception {
         this.port = port; this.addr = addr;
 
-        panel = new Gpanel(this);
+        panel = new GPanel(this);
         addKeyListener(this);
         getContentPane().add(panel);
 
@@ -36,26 +35,29 @@ public class Client extends JFrame implements KeyListener {
 
         this.player = new Player(200, 400, 50, 50, Color.BLUE);
 
-        double delta = 0;
-        double drawTime = 1000000000/FPS;
-        long currentTime;
-        long lastTime = System.nanoTime();
-        while (true) {
+        new Thread(() -> {
+            double delta = 0;
+            double drawTime = 1000000000d/FPS;
+            long currentTime;
+            long lastTime = System.nanoTime();
+            while (true) {
+                currentTime = System.nanoTime();
+                delta += (currentTime - lastTime) / drawTime;
+                lastTime = currentTime;
+                if (delta >= 1) {
+                    this.player.move(keys);
+                    this.panel.repaint();
+                    delta--;
+                }
+            }
+        }).start();
 
+        while (true) {
             try {
                 send(this.player);
                 this.p = receive();
-            } catch (Exception e) {}
-
-            currentTime = System.nanoTime();
-            delta += (currentTime - lastTime) / drawTime;
-            lastTime = currentTime;
-            if (delta >= 1) {
-                System.out.println(this.player.x);
-                this.player.move(keys);
-
-                this.panel.repaint();
-                delta--;
+            }
+            catch (Exception _) {
             }
         }
     }
@@ -91,10 +93,10 @@ public class Client extends JFrame implements KeyListener {
     @Override
     public void keyReleased(KeyEvent e) {this.keys.removeAll(Collections.singleton(e.getKeyChar()));}
 
-    public static class Gpanel extends JPanel {
+    public static class GPanel extends JPanel {
         Client client;
         Player player, p;
-        public Gpanel(Client client) {
+        public GPanel(Client client) {
             this.client = client;
         }
         @Override
@@ -103,6 +105,13 @@ public class Client extends JFrame implements KeyListener {
             player = client.getPlayer();
             g.setColor(player.color);
             g.fillRect((int)(player.x+.5), (int)(player.y+.5), player.width, player.height);
+            if (player.user != null) {
+                Font font = new Font("Waseem", Font.PLAIN, 30);
+                FontMetrics metrics = g.getFontMetrics(font);
+                g.setFont(font);
+                g.drawString(player.user, (int) ((player.x+(player.width/2d))-(metrics.stringWidth(player.user)/2d)), (int)(player.y-9.5));
+            }
+
             p = client.getP();
             if (p != null) {
                 g.setColor(p.color);
