@@ -45,7 +45,7 @@ public class Server {
     }
 
     static void main() throws Exception {
-        Server server = new Server(8888, "192.168.68.61");
+        Server server = new Server(8888, "10.218.144.16");
         server.run();
     }
 }
